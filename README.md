@@ -61,6 +61,19 @@ Checked static Python patterns for Stripe S2 and OpenAI O1. Other languages, dyn
 ```
 <!-- demo-output:end -->
 
+## Local OpenAI example
+
+The example contains an old `gpt-4o-mini` call for the scanner to inspect.
+After installing apisync, run this from the repository root.
+
+```sh
+apisync scan examples/apisync-test
+```
+
+The example is parsed as text and does not need to be executed. The
+`build_pr_description` helper in `apisync.pr_description` formats scan
+proposals and manual reviews locally. GitHub PR creation is not yet available.
+
 ## What it can't do
 
 - It currently checks only supported Python patterns for Stripe S2 and OpenAI
