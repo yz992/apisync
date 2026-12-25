@@ -1,0 +1,22 @@
+id: S1
+provider: stripe
+api_version: 2026-09-30.endive
+severity: breaking
+summary: Checkout Session creation rejects payment_method_types.
+source_url: https://docs.stripe.com/changelog/endive/2026-09-30/remove-payment-method-types-checkout-sessions
+verification_status: confirmed
+affected_languages: [python]
+matcher:
+  function_names: [stripe.checkout.Session.create]
+  parameter_names: [payment_method_types]
+fix:
+  kind: judgement
+  confidence: medium
+  before_code: |
+    stripe.checkout.Session.create(payment_method_types=["card"], mode="payment", ...)
+  options:
+    - description: Keep the restriction using allowed_payment_method_types.
+      after_code: |
+        stripe.checkout.Session.create(allowed_payment_method_types=["card"], mode="payment", ...)
+    - description: Remove the parameter to use dynamic payment methods from the Dashboard.
+  explanation: The choices have different behaviour. The new parameter silently filters incompatible methods.

@@ -1,0 +1,32 @@
+id: O1
+provider: openai
+severity: deprecation
+shutdown_date: 2027-01-14
+summary: GPT-4o and GPT-4.1 models listed in the deprecations table are retiring.
+source_url: https://developers.openai.com/api/docs/deprecations
+verification_status: confirmed
+affected_languages: [python]
+matcher:
+  function_names: [client.responses.create, client.chat.completions.create]
+  model_names:
+    - gpt-4o
+    - gpt-4o-2024-08-06
+    - gpt-4o-2024-11-20
+    - gpt-4o-mini
+    - gpt-4o-mini-2024-07-18
+    - gpt-4.1
+    - gpt-4.1-2025-04-14
+    - gpt-4.1-mini
+    - gpt-4.1-mini-2025-04-14
+fix:
+  kind: model_rename
+  confidence: medium
+  replacement: gpt-6-luna
+  explanation: The replacement may behave and cost differently. Test your prompts.
+  supported_parameters:
+    responses: [input, stream]
+    chat: [messages, stream]
+  compatibility_urls:
+    - https://developers.openai.com/api/docs/models/gpt-6-luna
+    - https://developers.openai.com/api/reference/resources/responses/methods/create
+    - https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create

@@ -1,0 +1,26 @@
+id: S2
+provider: stripe
+api_version: 2026-09-30.endive
+stripe_python_sdk:
+  pinned_from: "6.0.0"
+  affected_from: "16.0.0"
+severity: breaking
+summary: Subscription updates and resumes require billing_cycle_anchor to be an object.
+source_url: https://docs.stripe.com/changelog/endive/2026-09-30/polymorphic-billing-cycle-anchor
+verification_status: confirmed
+affected_languages: [python]
+matcher:
+  function_names: [stripe.Subscription.modify, stripe.Subscription.resume]
+  parameter_names: [billing_cycle_anchor]
+  literal_values: [now, unchanged]
+fix:
+  kind: deterministic
+  confidence: high
+  before_code: |
+    stripe.Subscription.modify(sub_id, billing_cycle_anchor="now")
+  after_code: |
+    stripe.Subscription.modify(sub_id, billing_cycle_anchor={"type": "now"})
+  literal_rule:
+    parameter_name: billing_cycle_anchor
+    allowed_values: [now, unchanged]
+    output_key: type

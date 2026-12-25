@@ -1,0 +1,82 @@
+# apisync
+
+apisync is a read-only Python project scanner for API changes. It finds supported
+Stripe and OpenAI patterns and proposes changes for a human to review. It never
+changes files, opens pull requests, or merges code in this CLI.
+
+## OpenAI shutdown
+
+The O1 change record lists **14 January 2027** as the shutdown date for the
+GPT-4o and GPT-4.1 model IDs named in that record. See the
+[OpenAI deprecations page](https://developers.openai.com/api/docs/deprecations)
+for the provider's current schedule. Replacement models may behave and cost
+differently, so test your prompts before adopting a proposal.
+
+## Install and scan
+
+You need Python 3.12 or newer and Git. In a virtual environment, install from
+GitHub with
+
+```sh
+python -m pip install "git+https://github.com/yz992/apisync.git"
+```
+
+From the project you want to inspect, run
+
+```sh
+apisync scan .
+```
+
+For machine-readable output, use `apisync scan . --json`. The summary shows
+how many Python files were scanned, what was skipped, proposed fixes and
+items to review manually.
+
+## Example output
+
+This is output from scanning the repository's `examples/demo` folder.
+
+<!-- demo-output:start -->
+```text
+app.py:7  S2  version=affected  source=sdk  eligible=yes
+
+app.py
+  Line 7: Wrap billing_cycle_anchor "now" in an object with a type field. API version: affected, determined by Stripe SDK version. Confidence: high. Source: https://docs.stripe.com/changelog/endive/2026-09-30/polymorphic-billing-cycle-anchor
+Proposed diff
+--- a/app.py
++++ b/app.py
+@@ -6,5 +6,5 @@
+ def update_subscription(subscription_id):
+     return stripe.Subscription.modify(
+         subscription_id,
+-        billing_cycle_anchor="now",
++        billing_cycle_anchor={"type": "now"},
+     )
+Summary
+Python files scanned: 1
+Files skipped: none
+Directories not scanned: none
+Fixes proposed: 1
+Items to review manually: 0
+Checked static Python patterns for Stripe S2 and OpenAI O1. Other languages, dynamic values and runtime configuration were not checked.
+```
+<!-- demo-output:end -->
+
+## What it can't do
+
+- It currently checks only supported Python patterns for Stripe S2 and OpenAI
+  O1. It does not scan JavaScript or TypeScript.
+- It cannot verify every client, request shape, dynamic value or environment
+  setting. Some findings need manual review.
+- It skips excluded directories, symlinks, oversized files and Python it cannot
+  parse. A clean result does not establish that a project is safe.
+- It does not run your tests, apply changes, create PRs or merge anything.
+
+## Development
+
+```sh
+python3.12 -m venv .venv
+source .venv/bin/activate
+python -m pip install -e '.[dev]'
+python -m pytest
+ruff check .
+```
