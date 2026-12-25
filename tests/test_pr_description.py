@@ -26,6 +26,9 @@ def test_description_explains_proposal_and_manual_review(tmp_path):
     assert "https://developers.openai.com/api/docs/deprecations" in description
     assert "`app.py:" in description
     assert "never merges" in description
+    proposal = description.split("## Review manually")[0]
+    assert proposal.count("Confidence:") == 1
+    assert proposal.count("Source:") == 1
     assert "client.responses.create(" not in description
 
 

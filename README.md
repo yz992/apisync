@@ -1,8 +1,9 @@
 # apisync
 
 apisync is a read-only Python project scanner for API changes. It finds supported
-Stripe and OpenAI patterns and proposes changes for a human to review. It never
-changes files, opens pull requests, or merges code in this CLI.
+Stripe and OpenAI patterns and proposes changes for a human to review. `apisync scan` never
+changes files. The experimental `apisync pr` command can open a draft pull request.
+apisync never merges code.
 
 ## OpenAI shutdown
 
@@ -106,7 +107,7 @@ any repository.
   setting. Some findings need manual review.
 - It skips excluded directories, symlinks, oversized files and Python it cannot
   parse. A clean result does not establish that a project is safe.
-- It does not run your tests, apply changes, create PRs or merge anything.
+- `apisync scan` does not run your tests, apply changes or create pull requests.
 
 ## Development
 

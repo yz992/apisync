@@ -29,10 +29,12 @@ def build_pr_description(
                     break
         location = f"`{match.file}:{match.start_line}`"
         if change:
-            proposed.append(
-                f"- {location} — {change.explanation} "
-                f"Confidence: {record.fix.confidence}. Source: {record.source_url}"
-            )
+            text = change.explanation
+            if "Confidence:" not in text:
+                text += f" Confidence: {record.fix.confidence}."
+            if f"Source: {record.source_url}" not in text:
+                text += f" Source: {record.source_url}"
+            proposed.append(f"- {location} — {text}")
         else:
             fix = by_file.get(match.file)
             reason = match.reason or (fix.reason if fix else None) or "No safe fix was proposed."
