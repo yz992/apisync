@@ -37,11 +37,17 @@ This is output from scanning the repository's `examples/demo` folder.
 
 <!-- demo-output:start -->
 ```text
-app.py:7  S2  version=affected  source=sdk  eligible=yes
+Found 1 finding. Proposed 1 fix. 0 items to review manually.
 
-app.py
-  Line 7: Wrap billing_cycle_anchor "now" in an object with a type field. API version: affected, determined by Stripe SDK version. Confidence: high. Source: https://docs.stripe.com/changelog/endive/2026-09-30/polymorphic-billing-cycle-anchor
-Proposed diff
+app.py:7 (stripe)
+  What breaks
+    Subscription updates and resumes require billing_cycle_anchor to be an object.
+  When
+    Applies to Stripe API 2026-09-30.endive or later. This call's version is affected, based on the Stripe SDK version.
+  What to do
+    Wrap billing_cycle_anchor "now" in an object with a type field. API version: affected, determined by Stripe SDK version. Confidence: high.
+
+Proposed diffs
 --- a/app.py
 +++ b/app.py
 @@ -6,5 +6,5 @@
@@ -58,6 +64,9 @@ Directories not scanned: none
 Fixes proposed: 1
 Items to review manually: 0
 Checked static Python patterns for Stripe S2 and OpenAI O1. Other languages, dynamic values and runtime configuration were not checked.
+
+Sources
+https://docs.stripe.com/changelog/endive/2026-09-30/polymorphic-billing-cycle-anchor
 ```
 <!-- demo-output:end -->
 

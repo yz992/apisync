@@ -48,8 +48,8 @@ def test_unproven_model_calls_are_manual(tmp_path, o1, capsys, setup, reason):
             assert data["findings"][0]["finding_kind"] == "review_manually"
             assert data["summary"]["items_to_review_manually"] == 1
         else:
-            assert "review manually" in output
-            assert output.index("Summary") > output.index("review manually")
+            assert "review manually" in output.lower()
+            assert output.index("Summary") > output.lower().index("review manually")
 
 
 def test_comments_and_docstrings_are_not_findings(tmp_path, o1):

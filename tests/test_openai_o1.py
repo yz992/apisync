@@ -186,13 +186,13 @@ client.chat.completions.create(model="gpt-4o-mini", messages=[{"role": "user", "
     assert finding["days_left"] == max(0, (date(2027, 1, 14) - date.today()).days)
     assert finding["fix_status"] == "eligible"
     main(["scan", str(tmp_path)])
-    assert "days_left=" in capsys.readouterr().out
+    assert "Shutdown on 14 January 2027." in capsys.readouterr().out
 
 
 def test_manual_cli_label(tmp_path, capsys):
     (tmp_path / "app.py").write_text('DEFAULT = "gpt-4o"\n')
     main(["scan", str(tmp_path)])
-    assert "review manually" in capsys.readouterr().out
+    assert "review manually" in capsys.readouterr().out.lower()
 
 
 def test_config_keyword_is_a_manual_finding(o1):

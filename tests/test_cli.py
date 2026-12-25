@@ -25,8 +25,11 @@ def test_demo_text_and_readme_match(capsys):
         f"{fence}\n<!-- demo-output:end -->", 1
     )[0]
     assert output == expected
-    assert "version=affected  source=sdk" in output
-    assert "Proposed diff" in output
+    assert output.startswith("Found 1 finding. Proposed 1 fix. 0 items to review manually.\n")
+    assert "What breaks" in output
+    assert "the Stripe SDK version" in output
+    assert output.index("What to do") < output.index("Proposed diffs")
+    assert output.index("Proposed diffs") < output.index("Sources")
     assert snapshot(DEMO) == before
 
 
@@ -56,7 +59,9 @@ def test_empty_scan_text_and_json(tmp_path, capsys):
     (tmp_path / "app.py").write_text("print('hello')\n")
     assert main(["scan", str(tmp_path)]) == 0
     output = capsys.readouterr().out
-    assert output.startswith(EMPTY_MESSAGE + "\nSummary\n")
+    assert output.startswith(
+        EMPTY_MESSAGE + " Only supported Python patterns were checked.\nSummary\n"
+    )
     assert "Python files scanned: 1" in output
     assert "Other languages, dynamic values and runtime configuration were not checked." in output
     assert main(["scan", str(tmp_path), "--json"]) == 0

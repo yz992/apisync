@@ -11,6 +11,7 @@ from apisync.fixer import FileFix, fix_records_repo
 from apisync.matcher import Match, scan_repo
 from apisync.matcher.scan_summary import scan_summary
 from apisync.records.loader import load_records
+from apisync.records.models import ChangeRecord, ModelRenameFix
 
 EMPTY_MESSAGE = "No findings in the checked patterns."
 
@@ -48,36 +49,107 @@ def _fix_output(fix: FileFix, matches: list[Match]) -> dict:
     return result
 
 
-def _text(matches: list[Match], fixes: list[FileFix], shutdowns: dict) -> str:
-    if not matches:
-        return EMPTY_MESSAGE + "\n"
-    lines = []
-    for match in matches:
-        eligible = "yes" if match.eligible_for_rewrite else "no"
-        extra = ""
-        if match.record_id in shutdowns:
-            days = max(0, (shutdowns[match.record_id] - date.today()).days)
-            extra += f"  days_left={days}"
-        if match.finding_kind == "review_manually":
-            extra += "  review manually"
-        elif match.reason:
-            extra += f"  no safe fix: {match.reason}"
-        lines.append(
-            f"{match.file}:{match.start_line}  {match.record_id}  version={match.version_status}  "
-            f"source={match.version_source}  eligible={eligible}{extra}\n"
+def _when(record: ChangeRecord, match: Match) -> str:
+    if record.shutdown_date:
+        day = record.shutdown_date
+        label = f"Shutdown on {day.day} {day:%B %Y}."
+        days = max(0, (day - date.today()).days)
+        return f"{label} {days} days left."
+    if record.effective_date:
+        day = record.effective_date
+        return f"Effective on {day.day} {day:%B %Y}."
+    if record.api_version:
+        sources = {
+            "per_call": "the call",
+            "assignment": "a Stripe version assignment",
+            "client_constructor": "the Stripe client",
+            "sdk": "the Stripe SDK version",
+            "unknown": "an unknown source",
+        }
+        source = sources.get(match.version_source, "an unknown source")
+        status = {
+            "affected": "affected",
+            "older": "older",
+            "unknown": "unknown",
+        }[match.version_status]
+        return (
+            f"Applies to Stripe API {record.api_version} or later. "
+            f"This call's version is {status}, based on {source}."
         )
-    for fix in fixes:
-        lines.append(f"\n{fix.file}\n")
-        if fix.status == "no_safe_fix":
-            lines.append(f"No safe fix: {fix.reason}\n")
-            continue
-        for change in fix.changes:
-            lines.append(f"  Line {change.line}: {change.explanation}\n")
-        if _omit_diff(fix, matches):
-            lines.append("Diff omitted because the file contains values for manual review.\n")
+    return "No date is recorded for this change."
+
+
+def _plain_explanation(explanation: str) -> str:
+    # The fix explanations retain their full links in JSON. Text lists links once at the end.
+    return explanation.split(" Compatibility: ", 1)[0].split(" Source: ", 1)[0].rstrip(".")
+
+
+def _text(
+    matches: list[Match], fixes: list[FileFix], records: dict[str, ChangeRecord]
+) -> str:
+    proposed = sum(len(fix.changes) for fix in fixes if fix.status == "fixed")
+    manual = max(0, len(matches) - proposed)
+    if matches:
+        finding_word = "finding" if len(matches) == 1 else "findings"
+        fix_word = "fix" if proposed == 1 else "fixes"
+        item_word = "item" if manual == 1 else "items"
+        lines = [
+            f"Found {len(matches)} {finding_word}. Proposed {proposed} {fix_word}. "
+            f"{manual} {item_word} to review manually.\n"
+        ]
+    else:
+        return EMPTY_MESSAGE + " Only supported Python patterns were checked.\n"
+
+    by_file = {fix.file: fix for fix in fixes}
+    changes = {
+        fix.file: list(fix.changes) for fix in fixes if fix.status == "fixed"
+    }
+    links = []
+    for match in matches:
+        record = records[match.record_id]
+        lines.append(f"\n{match.file}:{match.start_line} ({record.provider})\n")
+        lines.append(f"  What breaks\n    {record.summary}\n")
+        lines.append(f"  When\n    {_when(record, match)}\n")
+        lines.append("  What to do\n")
+        fix = by_file.get(match.file)
+        change = None
+        if match.eligible_for_rewrite and fix and fix.status == "fixed":
+            pending = changes[match.file]
+            for index, candidate in enumerate(pending):
+                if candidate.line == match.start_line:
+                    change = pending.pop(index)
+                    break
+        if change:
+            lines.append(f"    {_plain_explanation(change.explanation)}.\n")
         else:
-            lines.append("Proposed diff\n")
+            lines.append("    Review manually. No safe fix was proposed.\n")
+            reasons = []
+            if match.reason:
+                reasons.append(match.reason)
+            if fix and fix.status == "no_safe_fix" and fix.reason and fix.reason not in reasons:
+                reasons.append(fix.reason)
+            for reason in reasons:
+                lines.append(f"    {reason}\n")
+        urls = [str(record.source_url)]
+        if isinstance(record.fix, ModelRenameFix):
+            urls.extend(map(str, record.fix.compatibility_urls))
+        for url in urls:
+            if url not in links:
+                links.append(url)
+
+    if any(fix.status == "fixed" for fix in fixes):
+        lines.append("\nProposed diffs\n")
+    for fix in fixes:
+        if fix.status != "fixed":
+            continue
+        if _omit_diff(fix, matches):
+            lines.append(
+                f"{fix.file}\nDiff omitted because the file contains values for manual review.\n"
+            )
+        else:
             lines.append(fix.diff)
+    lines.append("\nSources\n")
+    lines.extend(f"{url}\n" for url in links)
     return "".join(lines)
 
 
@@ -124,6 +196,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         }
         print(json.dumps(result, indent=2, ensure_ascii=False))
     else:
-        print(_text(matches, fixes, shutdowns), end="")
+        rendered = _text(matches, fixes, {record.id: record for record in records})
+        body, separator, sources = rendered.partition("\nSources\n")
+        print(body, end="")
         print(_summary_text(summary), end="")
+        if separator:
+            print(separator + sources, end="")
     return 0
