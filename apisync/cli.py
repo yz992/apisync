@@ -2,12 +2,15 @@
 
 import argparse
 import json
+import os
+import sys
 from collections.abc import Sequence
 from dataclasses import asdict
 from datetime import date
 from pathlib import Path
 
 from apisync.fixer import FileFix, fix_records_repo
+from apisync.github_pr import GitHubError, open_pull_request
 from apisync.matcher import Match, scan_repo
 from apisync.matcher.scan_summary import scan_summary
 from apisync.records.loader import load_records
@@ -167,13 +170,31 @@ def _summary_text(summary: dict) -> str:
     )
 
 
+def _pull_request(parser: argparse.ArgumentParser, args: argparse.Namespace) -> int:
+    app_id = os.environ.get("APISYNC_APP_ID")
+    key_path = os.environ.get("APISYNC_PRIVATE_KEY_PATH")
+    if not app_id or not key_path:
+        parser.error("set APISYNC_APP_ID and APISYNC_PRIVATE_KEY_PATH first")
+    try:
+        print(open_pull_request(args.repo, app_id, key_path, dry_run=args.dry_run))
+    except GitHubError as error:
+        print(f"apisync: {error}", file=sys.stderr)
+        return 1
+    return 0
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="apisync")
     commands = parser.add_subparsers(dest="command", required=True)
     scan = commands.add_parser("scan", help="Find Stripe S2 and OpenAI O1 calls in a local folder")
     scan.add_argument("path", type=Path, help="Local repository folder")
     scan.add_argument("--json", action="store_true", help="Print machine-readable JSON")
+    pr = commands.add_parser("pr", help="Open a draft pull request using your GitHub App")
+    pr.add_argument("repo", help="owner/name")
+    pr.add_argument("--dry-run", action="store_true", help="Show the changes, write nothing")
     args = parser.parse_args(argv)
+    if args.command == "pr":
+        return _pull_request(parser, args)
     if not args.path.is_dir() or args.path.is_symlink():
         parser.error("path must be a local directory, not a symlink")
 

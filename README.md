@@ -81,7 +81,22 @@ apisync scan examples/apisync-test
 
 The example is parsed as text and does not need to be executed. The
 `build_pr_description` helper in `apisync.pr_description` formats scan
-proposals and manual reviews locally. GitHub PR creation is not yet available.
+proposals and manual reviews locally. 
+
+## Draft pull requests (experimental)
+
+`apisync pr owner/repo` uses your own GitHub App (Contents and Pull requests:
+read and write), installed on that repository. It needs Git on your computer.
+
+```sh
+export APISYNC_APP_ID=123456
+export APISYNC_PRIVATE_KEY_PATH=~/apisync-keys/your-key.pem
+apisync pr owner/repo --dry-run
+```
+
+Remove `--dry-run` to open one draft pull request from the `apisync/fixes`
+branch. It never merges or pushes to your default branch. Keep the key outside
+any repository.
 
 ## What it can't do
 
